@@ -1,0 +1,22 @@
+{
+  "name": "event_hive",
+  "version": "1.0.0",
+  "description": "event and ticket booking platfrom",
+  "license": "ISC",
+  "author": "oliullahakib",
+  "type": "module",
+  "main": "server.ts",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "dependencies": {
+    "cors": "^2.8.6",
+    "express": "^5.3.0",
+    "tsx": "^4.23.15"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.11"
+  }
+}
