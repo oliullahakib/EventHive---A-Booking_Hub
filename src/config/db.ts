@@ -1,9 +1,9 @@
-import {Pool} from "pg"
+import { Pool } from "pg";
 import { config } from ".";
 
-export const pool = new Pool({connectionString:config.connection_string}) 
-const dbinit =()=>{
-    try {
+export const pool = new Pool({ connectionString: config.connection_string });
+const dbinit = () => {
+  try {
     pool.query(`
         CREATE TABLE IF NOT EXISTS users (
         id SERIAL PRIMARY KEY,
@@ -14,10 +14,10 @@ const dbinit =()=>{
         created_at TIMESTAMP DEFAULT NOW(),
         updated_at TIMESTAMP DEFAULT NOW()
         )
-        `)
-    } catch (error) {
-        
-    }
-}
+        `);
+  } catch (error: any) {
+   throw new Error(error.message)
+  }
+};
 
-export default dbinit
+export default dbinit;
