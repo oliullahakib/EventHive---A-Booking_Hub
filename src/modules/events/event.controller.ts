@@ -37,8 +37,8 @@ const result = await eventsService.createEventsIntoDB(body,req.user?.user_id)
 sendResponse(res,201,"Event created successfully",result)
 }
 const getAllEvents:RequestHandler = async(req,res)=>{
-    console.log("user",req.user)
-sendResponse(res,200,"Retrive all Events")
+const result = await eventsService.getAllEventsFromDB()
+sendResponse(res,200,"Events retrieved successfully",result)
 }
 export const eventController = {
     createEvents,
