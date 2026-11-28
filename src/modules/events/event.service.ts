@@ -15,7 +15,33 @@ const result = await pool.query(`
     `)
     return result.rows
 }
+const getSingleEventFromDB = async(id:string)=>{
+const result = await pool.query(`
+    SELECT  
+    e.*,
+    u.id AS organizer_user_id,
+    u.name AS organizer_name,
+    u.email AS organizer_email
+    FROM events e
+    INNER JOIN users u
+    ON e.organizer_id = u.id
+    WHERE e.id = $1
+    `,[id])
+    const row =result.rows[0]
+    const {organizer_user_id,organizer_name, organizer_email,created_at,updated_at,...event}=row
+    return {
+        ...event,
+        organizer:{
+            id:organizer_user_id,
+           name:organizer_name,
+           email:organizer_email
+        },
+        created_at,
+        updated_at
+    }
+}
 export const eventsService = {
     createEventsIntoDB,
-    getAllEventsFromDB
+    getAllEventsFromDB,
+    getSingleEventFromDB
 }

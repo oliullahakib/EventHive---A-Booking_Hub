@@ -40,7 +40,14 @@ const getAllEvents:RequestHandler = async(req,res)=>{
 const result = await eventsService.getAllEventsFromDB()
 sendResponse(res,200,"Events retrieved successfully",result)
 }
+const getSingleEvent:RequestHandler = async(req,res)=>{
+    const {id} = req.params
+const result = await eventsService.getSingleEventFromDB(id as string)
+sendResponse(res,200,"Events retrieved successfully",result)
+}
+
 export const eventController = {
     createEvents,
-    getAllEvents
+    getAllEvents,
+    getSingleEvent
 }
