@@ -1,0 +1,42 @@
+import type { RequestHandler } from "express";
+import type { IErrors } from "../../utils/ApiError";
+import ApiError from "../../utils/ApiError";
+import { eventsService } from "./event.service";
+import sendResponse from "../../utils/sendResponse";
+
+const createEvents:RequestHandler=async(req,res)=>{
+//validation check
+const body = req.body
+const errors:IErrors[] =[]
+if(!body.title){
+    errors.push({field:"title",message:"title is required"})
+}
+if(!body.description){
+    errors.push({field:"description",message:"description is required"})
+}
+if(!body.category){
+    errors.push({field:"category",message:"category is required"})
+}
+if(!body.date){
+    errors.push({field:"date",message:"date is required"})
+}
+if(!body.location){
+    errors.push({field:"location",message:"location is required"})
+}
+if(!body.total_seats){
+    errors.push({field:"total_seats",message:"total_seats is required"})
+}
+if(!body.price){
+    errors.push({field:"price",message:"price is required"})
+}
+if(errors.length > 0){
+    throw new ApiError(400,"Validation Error",errors)
+}
+
+const result = await eventsService.createEventsIntoDB(body)
+sendResponse(res,201,"Event created successfully",result)
+}
+
+export const eventController = {
+    createEvents
+}
