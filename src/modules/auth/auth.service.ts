@@ -1,7 +1,10 @@
+import { config } from "../../config";
 import { pool } from "../../config/db";
 import ApiError from "../../utils/ApiError";
 import type { IUser } from "./auth.interface";
 import bcrypt from "bcryptjs";
+import jwt from "jsonwebtoken"
+
 const registerUserIntoDB = async (payload: IUser) => {
 
     const { name, email, password, role } = payload;
@@ -26,7 +29,26 @@ const registerUserIntoDB = async (payload: IUser) => {
     return result.rows[0];
    
 };
-
+const loginUserIntoDB = async(payload:{email:string,password:string})=>{
+  const {email,password}=payload
+  //is user exist
+  const user = await pool.query(`
+    SELECT * FROM users WHERE email = $1
+    `,[email])
+    if( user.rowCount ===0){
+      throw new ApiError(401,"invalid email or password ")
+    }
+    const isPasswordValid = await bcrypt.compare(password,user.rows[0].password)
+     if(!isPasswordValid){
+      throw new ApiError(401,"invalid email or password ")
+    }
+//create jwt token
+const jwtPayload = {user_id:user.rows[0].id,role:user.rows[0].role}
+const accessToken = jwt.sign(jwtPayload,config.jwt_secret,{expiresIn:config.expires_in})
+delete user.rows[0].password
+return {token:accessToken,user:user.rows[0]}
+}
 export const authServices = {
   registerUserIntoDB,
+  loginUserIntoDB
 };

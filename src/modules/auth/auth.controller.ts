@@ -24,7 +24,22 @@ const registerUser:RequestHandler=async(req,res)=>{
    
     sendResponse(res,201,"User registered successfully",result)
 }
-
+const loginUser:RequestHandler = async(req,res)=>{
+const body=req.body
+const errors:IErrors[] = []
+if(!body.email){
+errors.push({field:"eamil",message:"Email is required"})
+}
+if(!body.password){
+errors.push({field:"password",message:"Password is required"})
+}
+if(errors.length>0){
+    throw new ApiError(400,"Validation Error",errors)
+}
+const result = await authServices.loginUserIntoDB(body)
+sendResponse(res,200,"Login successful",result)
+}
 export const authController = {
-    registerUser
+    registerUser,
+    loginUser
 }
