@@ -33,10 +33,14 @@ if(errors.length > 0){
     throw new ApiError(400,"Validation Error",errors)
 }
 
-const result = await eventsService.createEventsIntoDB(body)
+const result = await eventsService.createEventsIntoDB(body,req.user?.user_id)
 sendResponse(res,201,"Event created successfully",result)
 }
-
+const getAllEvents:RequestHandler = async(req,res)=>{
+    console.log("user",req.user)
+sendResponse(res,200,"Retrive all Events")
+}
 export const eventController = {
-    createEvents
+    createEvents,
+    getAllEvents
 }
