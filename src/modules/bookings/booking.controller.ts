@@ -1,0 +1,28 @@
+import type { RequestHandler } from "express";
+import ApiError from "../../utils/ApiError";
+import type { IErrors } from "../../types";
+import { bookingService } from "./booking.service";
+import sendResponse from "../../utils/sendResponse";
+
+const createBooking:RequestHandler = async(req,res)=>{
+//validation check
+const body = req.body
+const errors:IErrors[] =[]
+if(!body.event_id){
+    errors.push({field:"event_id",message:"event_id is required"})
+}
+if(!body.tickets_booked){
+    errors.push({field:"tickets_booked",message:"tickets_booked is required"})
+}
+if(errors.length > 0){
+    throw new ApiError(400,"Validation Error",errors)
+}
+
+const result = await bookingService.createBookingIntoDB(req.body,req.user?.user_id)
+
+sendResponse(res,201,"Tickets booked successfully",result)
+}
+
+export const bookingController = {
+    createBooking
+}

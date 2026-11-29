@@ -46,13 +46,14 @@ const result = await eventsService.getSingleEventFromDB(id as string)
 sendResponse(res,200,"Events retrieved successfully",result)
 }
 const updateEvents:RequestHandler = async(req,res)=>{
-    const {id} = req.params
+   const {id} = req.params
    const body = req?.body
+   const user_id = req.user?.user_id
    const {title, description, category, date, location, total_seats, price} = body
     if(!title && !description && !category && !date && !location && !total_seats && !price){
        throw new ApiError(400,"Validation Error")
     }
-const result = await eventsService.updateEventsIntoDB(id as string,req.body)
+const result = await eventsService.updateEventsIntoDB(id as string,req.body,user_id)
 sendResponse(res,200,"Event updated successfully",result)
 }
 

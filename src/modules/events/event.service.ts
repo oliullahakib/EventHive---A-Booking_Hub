@@ -44,17 +44,22 @@ const result = await pool.query(`
         updated_at
     }
 }
-const updateEventsIntoDB = async(id:string,payload:Partial<IEvent>)=>{
+const updateEventsIntoDB = async(id:string,payload:Partial<IEvent>,user_id:number)=>{
 const {title, description, category, date, location, total_seats, price} = payload
-let sold:number | null = null
-const bookings:any = await pool.query(`
-    SELECT * FROM bookings WHERE event_id = $1
-    `,[id])
-bookings.forEach(b => {
-   if(b.event_id == id){
-    sold+=b.tickets_booked
-   } 
-});
+const event = await getSingleEventFromDB(id)
+if(event.organizer_id != user_id){
+    throw new ApiError(403,"Forbidden")
+}
+let sold = null
+sold = total_seats
+// const bookings:any = await pool.query(`
+//     SELECT * FROM bookings WHERE event_id = $1
+//     `,[id])
+// bookings.forEach(b => {
+//    if(b.event_id == id){
+//     sold+=b.tickets_booked
+//    } 
+// });
 const result = await pool.query(`
     UPDATE events SET 
     title = COALESCE($1,title),
