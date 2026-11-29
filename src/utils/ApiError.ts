@@ -1,7 +1,5 @@
-export interface IErrors {
-  field: string;
-  message: string;
-}
+import type { IErrors } from "../types";
+
 class ApiError extends Error {
   constructor(
     public statusCode: number,

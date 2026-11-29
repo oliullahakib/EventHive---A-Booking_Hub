@@ -1,8 +1,8 @@
 import type { RequestHandler } from "express";
-import type { IErrors } from "../../utils/ApiError";
 import ApiError from "../../utils/ApiError";
 import { eventsService } from "./event.service";
 import sendResponse from "../../utils/sendResponse";
+import type { IErrors } from "../../types";
 
 const createEvents:RequestHandler=async(req,res)=>{
 //validation check
@@ -45,9 +45,20 @@ const getSingleEvent:RequestHandler = async(req,res)=>{
 const result = await eventsService.getSingleEventFromDB(id as string)
 sendResponse(res,200,"Events retrieved successfully",result)
 }
+const updateEvents:RequestHandler = async(req,res)=>{
+    const {id} = req.params
+   const body = req?.body
+   const {title, description, category, date, location, total_seats, price} = body
+    if(!title && !description && !category && !date && !location && !total_seats && !price){
+       throw new ApiError(400,"Validation Error")
+    }
+const result = await eventsService.updateEventsIntoDB(id as string,req.body)
+sendResponse(res,200,"Event updated successfully",result)
+}
 
 export const eventController = {
     createEvents,
     getAllEvents,
-    getSingleEvent
+    getSingleEvent,
+    updateEvents
 }

@@ -1,4 +1,5 @@
 import { pool } from "../../config/db";
+import ApiError from "../../utils/ApiError";
 import type { IEvent } from "./event.interface";
 
 const createEventsIntoDB = async(payload:IEvent,organizer_id:number)=>{
@@ -27,6 +28,9 @@ const result = await pool.query(`
     ON e.organizer_id = u.id
     WHERE e.id = $1
     `,[id])
+    if(result.rowCount === 0){
+        throw new ApiError(404,"Event not found")
+    }
     const row =result.rows[0]
     const {organizer_user_id,organizer_name, organizer_email,created_at,updated_at,...event}=row
     return {
@@ -40,8 +44,35 @@ const result = await pool.query(`
         updated_at
     }
 }
+const updateEventsIntoDB = async(id:string,payload:Partial<IEvent>)=>{
+const {title, description, category, date, location, total_seats, price} = payload
+let sold:number | null = null
+const bookings:any = await pool.query(`
+    SELECT * FROM bookings WHERE event_id = $1
+    `,[id])
+bookings.forEach(b => {
+   if(b.event_id == id){
+    sold+=b.tickets_booked
+   } 
+});
+const result = await pool.query(`
+    UPDATE events SET 
+    title = COALESCE($1,title),
+    description = COALESCE($2,description),
+    category = COALESCE($3,category),
+    date = COALESCE($4,date),
+    location = COALESCE($5,location),
+    total_seats = COALESCE($6,total_seats),
+    available_seats = COALESCE($7,available_seats),
+    price = COALESCE($8,price),
+    updated_at = NOW()
+    WHERE id = $9 RETURNING *
+    `,[title??null, description??null, category??null, date??null, location??null, total_seats??null,sold, price??null,id])
+    return result.rows[0]
+}
 export const eventsService = {
     createEventsIntoDB,
     getAllEventsFromDB,
-    getSingleEventFromDB
+    getSingleEventFromDB,
+    updateEventsIntoDB
 }

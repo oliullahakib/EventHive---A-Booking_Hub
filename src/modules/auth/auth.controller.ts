@@ -1,9 +1,9 @@
 import type { RequestHandler } from "express";
 import { authServices } from "./auth.service";
 import type { IUser } from "./auth.interface";
-import type { IErrors } from "../../utils/ApiError";
 import ApiError from "../../utils/ApiError";
 import sendResponse from "../../utils/sendResponse";
+import type { IErrors } from "../../types";
 
 const registerUser:RequestHandler=async(req,res)=>{
     const body:IUser = req.body
