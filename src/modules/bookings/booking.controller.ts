@@ -22,7 +22,12 @@ const result = await bookingService.createBookingIntoDB(req.body,req.user?.user_
 
 sendResponse(res,201,"Tickets booked successfully",result)
 }
-
+const getUserBooking:RequestHandler = async(req,res)=>{
+const user_id = req.user?.user_id
+const result = await bookingService.getUserBookingFromDB(user_id)
+sendResponse(res,200,"Bookings retrieved successfully",result)
+}
 export const bookingController = {
-    createBooking
+    createBooking,
+    getUserBooking
 }
