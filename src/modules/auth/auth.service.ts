@@ -3,7 +3,7 @@ import { pool } from "../../config/db";
 import ApiError from "../../utils/ApiError";
 import type { IUser } from "./auth.interface";
 import bcrypt from "bcryptjs";
-import jwt from "jsonwebtoken"
+import jwt, { type SignOptions } from "jsonwebtoken"
 
 const registerUserIntoDB = async (payload: IUser) => {
 
@@ -44,7 +44,7 @@ const loginUserIntoDB = async(payload:{email:string,password:string})=>{
     }
 //create jwt token
 const jwtPayload = {user_id:user.rows[0].id,role:user.rows[0].role}
-const accessToken = jwt.sign(jwtPayload,config.jwt_secret,{expiresIn:config.expires_in})
+const accessToken = jwt.sign(jwtPayload,config.jwt_secret,{expiresIn:config.expires_in }as SignOptions)
 delete user.rows[0].password
 return {token:accessToken,user:user.rows[0]}
 }

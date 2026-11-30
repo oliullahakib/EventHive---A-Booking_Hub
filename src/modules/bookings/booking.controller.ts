@@ -27,7 +27,14 @@ const user_id = req.user?.user_id
 const result = await bookingService.getUserBookingFromDB(user_id)
 sendResponse(res,200,"Bookings retrieved successfully",result)
 }
+const cancelBooking:RequestHandler = async(req,res)=>{
+const user_id = req.user?.user_id
+const {id}=req.params
+const result = await bookingService.cancelBookingFromDB(id as string,user_id)
+sendResponse(res,200,"Booking cancelled successfully",result)
+}
 export const bookingController = {
     createBooking,
-    getUserBooking
+    getUserBooking,
+    cancelBooking
 }

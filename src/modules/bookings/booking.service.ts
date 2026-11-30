@@ -1,8 +1,10 @@
 import { pool } from "../../config/db";
 import ApiError from "../../utils/ApiError";
-import type { IBooking } from "./booking.interface";
 
-const createBookingIntoDB = async (payload: {event_id : number,tickets_booked: number}, user_id: number) => {
+const createBookingIntoDB = async (
+  payload: { event_id: number; tickets_booked: number },
+  user_id: number,
+) => {
   const { event_id, tickets_booked } = payload;
   const event = await pool.query(
     `
@@ -53,7 +55,7 @@ const createBookingIntoDB = async (payload: {event_id : number,tickets_booked: n
     if (updateEvent.rowCount === 0) {
       throw new ApiError(400, "Not enough seats available");
     }
-    
+
     const booking = await client.query(
       `
             INSERT INTO bookings (event_id,attendee_id,tickets_booked,total_price)
@@ -70,8 +72,9 @@ const createBookingIntoDB = async (payload: {event_id : number,tickets_booked: n
     client.release();
   }
 };
-const getUserBookingFromDB = async(user_id:number)=>{
-const result = await pool.query(`
+const getUserBookingFromDB = async (user_id: number) => {
+  const result = await pool.query(
+    `
   SELECT 
    b.id,
    json_build_object (
@@ -88,12 +91,77 @@ const result = await pool.query(`
   INNER JOIN events e
   ON b.event_id = e.id
   WHERE attendee_id = $1
-  `,[user_id])
+  `,
+    [user_id],
+  );
 
-  return result.rows
-}
+  return result.rows;
+};
+const cancelBookingFromDB = async (id: string, user_id: number) => {
+  //i
+  const result = await pool.query(
+    `
+    SELECT 
+    b.*,
+    e.date AS event_date,
+    e.available_seats 
+    FROM bookings b
+    INNER JOIN events e
+    ON b.event_id = e.id
+    WHERE b.id = $1
+    `,
+    [id],
+  );
+  //i
+  if (result.rowCount === 0) {
+    throw new ApiError(404, "Booking not found ");
+  }
+  if (result.rows[0].attendee_id != user_id) {
+    throw new ApiError(403, "Booking belongs to another user");
+  }
+  //ii
+  if (result.rows[0].status === "cancelled") {
+    throw new ApiError(409, "Already cancelled");
+  }
+  //iii
+  if (result.rows[0].event_date <= new Date()) {
+    throw new ApiError(400, "Event already passed");
+  }
+  //iv
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
 
+    const updateBooking = await client.query(
+      `
+    UPDATE bookings SET status = 'cancelled', updated_at = NOW()
+    WHERE id = $1 RETURNING *
+    `,
+      [id],
+    );
+    let available_seats = result.rows[0].available_seats;
+    if (available_seats >= 0) {
+      available_seats += result.rows[0].tickets_booked;
+    }
+    await client.query(
+      `
+      UPDATE events SET available_seats = $1, updated_at = NOW()
+      WHERE id = $2
+      `,
+      [available_seats, result.rows[0].event_id],
+    );
+
+    await client.query("COMMIT");
+    return updateBooking.rows[0];
+  } catch (err) {
+    await client.query("ROLLBACK");
+    throw err;
+  } finally {
+    client.release();
+  }
+};
 export const bookingService = {
   createBookingIntoDB,
-  getUserBookingFromDB
+  getUserBookingFromDB,
+  cancelBookingFromDB,
 };
