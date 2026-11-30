@@ -56,10 +56,18 @@ const updateEvents:RequestHandler = async(req,res)=>{
 const result = await eventsService.updateEventsIntoDB(id as string,req.body,user_id)
 sendResponse(res,200,"Event updated successfully",result)
 }
+const deleteEvents:RequestHandler = async(req,res)=>{
+   const {id} = req.params
+   const user_id = req.user?.user_id
+  
+const result = await eventsService.deleteEventsIntoDB(id as string, user_id)
+sendResponse(res,200,"Event deleted successfully",result)
+}
 
 export const eventController = {
     createEvents,
     getAllEvents,
     getSingleEvent,
-    updateEvents
+    updateEvents,
+    deleteEvents
 }

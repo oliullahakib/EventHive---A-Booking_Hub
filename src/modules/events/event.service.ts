@@ -128,9 +128,38 @@ const updateEventsIntoDB = async (
   );
   return result.rows[0];
 };
+const deleteEventsIntoDB = async (id: string,user_id: number,) => {
+
+  const event = await getSingleEventFromDB(id);
+  if (event.organizer_id != user_id) {
+    throw new ApiError(403, "Not the owner ");
+  }
+  
+  const bookingResult = await pool.query(
+    `
+    SELECT * FROM bookings WHERE event_id = $1 AND status = 'confirmed'
+    `,
+    [id],
+  );
+ 
+if(bookingResult.rows.length){
+throw new ApiError(400,"Event has confirmed bookings")
+}
+  await pool.query(
+    `
+    DELETE FROM events 
+    WHERE id = $1 
+    `,
+    [
+      id
+    ],
+  );
+  return null;
+};
 export const eventsService = {
   createEventsIntoDB,
   getAllEventsFromDB,
   getSingleEventFromDB,
   updateEventsIntoDB,
+  deleteEventsIntoDB
 };
