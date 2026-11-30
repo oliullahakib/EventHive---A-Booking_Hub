@@ -1,23 +1,38 @@
 import { pool } from "../../config/db";
 import ApiError from "../../utils/ApiError";
 import type { IEvent } from "./event.interface";
+import type { IBooking } from "../bookings/booking.interface";
 
-const createEventsIntoDB = async(payload:IEvent,organizer_id:number)=>{
-    const {title,description,category,date,location,total_seats,price}= payload
-    const result = await pool.query(`
+const createEventsIntoDB = async (payload: IEvent, organizer_id: number) => {
+  const { title, description, category, date, location, total_seats, price } =
+    payload;
+  const result = await pool.query(
+    `
         INSERT INTO events(title,description,category,date,location,total_seats,available_seats, price,organizer_id)
         VALUES($1,$2,$3,$4,$5,$6,$6,$7,$8) RETURNING *
-        `,[title,description,category,date,location,total_seats,price,organizer_id])
-        return result.rows[0]
-}
-const getAllEventsFromDB = async()=>{
-const result = await pool.query(`
+        `,
+    [
+      title,
+      description,
+      category,
+      date,
+      location,
+      total_seats,
+      price,
+      organizer_id,
+    ],
+  );
+  return result.rows[0];
+};
+const getAllEventsFromDB = async () => {
+  const result = await pool.query(`
     SELECT * FROM events
-    `)
-    return result.rows
-}
-const getSingleEventFromDB = async(id:string)=>{
-const result = await pool.query(`
+    `);
+  return result.rows;
+};
+const getSingleEventFromDB = async (id: string) => {
+  const result = await pool.query(
+    `
     SELECT  
     e.*,
     u.id AS organizer_user_id,
@@ -27,40 +42,66 @@ const result = await pool.query(`
     INNER JOIN users u
     ON e.organizer_id = u.id
     WHERE e.id = $1
-    `,[id])
-    if(result.rowCount === 0){
-        throw new ApiError(404,"Event not found")
+    `,
+    [id],
+  );
+  if (result.rowCount === 0) {
+    throw new ApiError(404, "Event not found");
+  }
+  const row = result.rows[0];
+  const {
+    organizer_user_id,
+    organizer_name,
+    organizer_email,
+    created_at,
+    updated_at,
+    ...event
+  } = row;
+  return {
+    ...event,
+    organizer: {
+      id: organizer_user_id,
+      name: organizer_name,
+      email: organizer_email,
+    },
+    created_at,
+    updated_at,
+  };
+};
+const updateEventsIntoDB = async (
+  id: string,
+  payload: Partial<IEvent>,
+  user_id: number,
+) => {
+  const { title, description, category, date, location, total_seats, price } =
+    payload;
+  const event = await getSingleEventFromDB(id);
+  if (event.organizer_id != user_id) {
+    throw new ApiError(403, "Not the owner ");
+  }
+  let sold: number = 0;
+
+  const bookingResult = await pool.query(
+    `
+    SELECT * FROM bookings WHERE event_id = $1 AND status = 'confirmed'
+    `,
+    [id],
+  );
+  const bookings: IBooking[] = bookingResult.rows;
+  bookings.forEach((b: IBooking) => {
+    sold += b.tickets_booked;
+  });
+  if (total_seats) {
+    if (total_seats < sold) {
+      throw new ApiError(401, "Total seats below tickets sold");
     }
-    const row =result.rows[0]
-    const {organizer_user_id,organizer_name, organizer_email,created_at,updated_at,...event}=row
-    return {
-        ...event,
-        organizer:{
-            id:organizer_user_id,
-           name:organizer_name,
-           email:organizer_email
-        },
-        created_at,
-        updated_at
-    }
-}
-const updateEventsIntoDB = async(id:string,payload:Partial<IEvent>,user_id:number)=>{
-const {title, description, category, date, location, total_seats, price} = payload
-const event = await getSingleEventFromDB(id)
-if(event.organizer_id != user_id){
-    throw new ApiError(403,"Forbidden")
-}
-let sold = null
-sold = total_seats
-// const bookings:any = await pool.query(`
-//     SELECT * FROM bookings WHERE event_id = $1
-//     `,[id])
-// bookings.forEach(b => {
-//    if(b.event_id == id){
-//     sold+=b.tickets_booked
-//    } 
-// });
-const result = await pool.query(`
+  }
+  let available_seats;
+  if (total_seats && sold) {
+    available_seats = total_seats - sold;
+  }
+  const result = await pool.query(
+    `
     UPDATE events SET 
     title = COALESCE($1,title),
     description = COALESCE($2,description),
@@ -72,12 +113,24 @@ const result = await pool.query(`
     price = COALESCE($8,price),
     updated_at = NOW()
     WHERE id = $9 RETURNING *
-    `,[title??null, description??null, category??null, date??null, location??null, total_seats??null,sold, price??null,id])
-    return result.rows[0]
-}
+    `,
+    [
+      title ?? null,
+      description ?? null,
+      category ?? null,
+      date ?? null,
+      location ?? null,
+      total_seats ?? null,
+      available_seats ?? null,
+      price ?? null,
+      id,
+    ],
+  );
+  return result.rows[0];
+};
 export const eventsService = {
-    createEventsIntoDB,
-    getAllEventsFromDB,
-    getSingleEventFromDB,
-    updateEventsIntoDB
-}
+  createEventsIntoDB,
+  getAllEventsFromDB,
+  getSingleEventFromDB,
+  updateEventsIntoDB,
+};

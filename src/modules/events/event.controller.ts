@@ -51,7 +51,7 @@ const updateEvents:RequestHandler = async(req,res)=>{
    const user_id = req.user?.user_id
    const {title, description, category, date, location, total_seats, price} = body
     if(!title && !description && !category && !date && !location && !total_seats && !price){
-       throw new ApiError(400,"Validation Error")
+       throw new ApiError(400,"Empty body")
     }
 const result = await eventsService.updateEventsIntoDB(id as string,req.body,user_id)
 sendResponse(res,200,"Event updated successfully",result)
