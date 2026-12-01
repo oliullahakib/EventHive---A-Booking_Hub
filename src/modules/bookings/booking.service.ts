@@ -91,6 +91,7 @@ const getUserBookingFromDB = async (user_id: number) => {
   INNER JOIN events e
   ON b.event_id = e.id
   WHERE attendee_id = $1
+  ORDER BY b.created_at DESC, b.id DESC
   `,
     [user_id],
   );

@@ -100,6 +100,9 @@ const updateEventsIntoDB = async (
   if (total_seats && sold) {
     available_seats = total_seats - sold;
   }
+  if(total_seats && !sold){
+    available_seats = total_seats
+  }
   const result = await pool.query(
     `
     UPDATE events SET 

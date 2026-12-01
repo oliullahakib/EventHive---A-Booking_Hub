@@ -15,7 +15,7 @@ const registerUserIntoDB = async (payload: IUser) => {
       [email],
     );
     if (user.rows.length) {
-      throw new ApiError(409, "User already registered");
+      throw new ApiError(409, "Email already registered");
     }
     const hashPassword = await bcrypt.hash(password, 10);
     const result = await pool.query(
@@ -36,16 +36,18 @@ const loginUserIntoDB = async(payload:{email:string,password:string})=>{
     SELECT * FROM users WHERE email = $1
     `,[email])
     if( user.rowCount ===0){
-      throw new ApiError(401,"invalid email or password ")
+      throw new ApiError(401,"Invalid email or password")
     }
     const isPasswordValid = await bcrypt.compare(password,user.rows[0].password)
      if(!isPasswordValid){
-      throw new ApiError(401,"invalid email or password ")
+      throw new ApiError(401,"Invalid email or password")
     }
 //create jwt token
 const jwtPayload = {user_id:user.rows[0].id,role:user.rows[0].role}
 const accessToken = jwt.sign(jwtPayload,config.jwt_secret,{expiresIn:config.expires_in }as SignOptions)
 delete user.rows[0].password
+delete user.rows[0].created_at
+delete user.rows[0].updated_at
 return {token:accessToken,user:user.rows[0]}
 }
 export const authServices = {
