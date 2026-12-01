@@ -24,11 +24,20 @@ const createEventsIntoDB = async (payload: IEvent, organizer_id: number) => {
   );
   return result.rows[0];
 };
-const getAllEventsFromDB = async () => {
-  const result = await pool.query(`
-    SELECT * FROM events
+const getAllEventsFromDB = async (search?:string) => {
+  console.log(search)
+if(!search){
+    const result = await pool.query(`
+    SELECT * FROM events ORDER BY created_at DESC
     `);
   return result.rows;
+}
+const result = await pool.query(`
+  SELECT * FROM events 
+  WHERE title ILIKE $1 OR description ILIKE $1
+  ORDER BY created_at DESC
+  `,[`%${search}%`])
+  return result.rows
 };
 const getSingleEventFromDB = async (id: string) => {
   const result = await pool.query(

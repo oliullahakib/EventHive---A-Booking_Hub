@@ -37,7 +37,12 @@ const result = await eventsService.createEventsIntoDB(body,req.user?.user_id)
 sendResponse(res,201,"Event created successfully",result)
 }
 const getAllEvents:RequestHandler = async(req,res)=>{
-const result = await eventsService.getAllEventsFromDB()
+const {search} = req.query
+if(search !==undefined && typeof search !=="string"){
+    throw new ApiError(400,"Search must be a text value")
+}
+const searchTerm = search?.trim() || undefined
+const result = await eventsService.getAllEventsFromDB(searchTerm)
 sendResponse(res,200,"Events retrieved successfully",result)
 }
 const getSingleEvent:RequestHandler = async(req,res)=>{
