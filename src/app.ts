@@ -17,7 +17,7 @@ app.use("/api/v1/auth",authRouter)
 app.use("/api/v1/events",eventRouter)
 app.use("/api/v1/bookings",bookingRouter)
 app.get('/', (req, res) => {
-  res.send('Hello World!')
+  res.send('Welcome to EventHive server!!')
 })
 app.use(globalErrorHandler)
 

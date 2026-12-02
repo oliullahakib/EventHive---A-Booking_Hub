@@ -25,7 +25,6 @@ const createEventsIntoDB = async (payload: IEvent, organizer_id: number) => {
   return result.rows[0];
 };
 const getAllEventsFromDB = async (search?:string) => {
-  console.log(search)
 if(!search){
     const result = await pool.query(`
     SELECT * FROM events ORDER BY created_at DESC
