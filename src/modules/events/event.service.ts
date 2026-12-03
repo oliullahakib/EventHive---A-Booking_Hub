@@ -81,6 +81,7 @@ const updateEventsIntoDB = async (
   payload: Partial<IEvent>,
   user_id: number,
 ) => {
+  
   const { title, description, category, date, location, total_seats, price } =
     payload;
   const event = await getSingleEventFromDB(id);

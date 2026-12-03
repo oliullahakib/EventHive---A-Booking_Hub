@@ -31,7 +31,7 @@ const loginUser:RequestHandler = async(req,res)=>{
 const body=req.body
 const errors:IErrors[] = []
 if(!body.email){
-errors.push({field:"eamil",message:"Email is required"})
+errors.push({field:"email",message:"Email is required"})
 }
 if(!body.password){
 errors.push({field:"password",message:"Password is required"})

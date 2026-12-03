@@ -23,12 +23,18 @@ const createEvents: RequestHandler = async (req, res) => {
   if (!body.location) {
     errors.push({ field: "location", message: "location is required" });
   }
-  if (!body.total_seats) {
+  if (body.total_seats === undefined)
     errors.push({ field: "total_seats", message: "total_seats is required" });
-  }
-  if (!body.price) {
+  else if (!Number.isInteger(body.total_seats) || body.total_seats <= 0)
+    errors.push({
+      field: "total_seats",
+      message: "total_seats must be greater than 0",
+    });
+
+  if (body.price === undefined)
     errors.push({ field: "price", message: "price is required" });
-  }
+  else if (typeof body.price !== "number" || body.price < 0)
+    errors.push({ field: "price", message: "price must be 0 or greater" });
   if (errors.length > 0) {
     throw new ApiError(400, "Validation Error", errors);
   }
@@ -47,28 +53,34 @@ const getAllEvents: RequestHandler = async (req, res) => {
 };
 const getSingleEvent: RequestHandler = async (req, res) => {
   const { id } = req.params;
- if (!/^\d+$/.test(String(id))) throw new ApiError(400, "Invalid id");
+  if (!/^\d+$/.test(String(id))) throw new ApiError(400, "Invalid id");
   const result = await eventsService.getSingleEventFromDB(id as string);
   sendResponse(res, 200, "Event retrieved successfully", result);
 };
 const updateEvents: RequestHandler = async (req, res) => {
+  const body = req?.body;
+  const fields = [
+    "title",
+    "description",
+    "category",
+    "date",
+    "location",
+    "total_seats",
+    "price",
+  ];
+  if (!fields.some((f) => body[f] !== undefined))
+    throw new ApiError(400, "Empty body");
   const { id } = req.params;
   if (!/^\d+$/.test(String(id))) throw new ApiError(400, "Invalid id");
-  const body = req?.body;
-  const user_id = req.user?.id;
-  const { title, description, category, date, location, total_seats, price } =
-    body;
-  if (
-    !title &&
-    !description &&
-    !category &&
-    !date &&
-    !location &&
-    !total_seats &&
-    !price
-  ) {
-    throw new ApiError(400, "Empty body");
+   const errors: IErrors[] = [];
+  if (body.total_seats !== undefined && (!Number.isInteger(body.total_seats) || body.total_seats <= 0)) {
+    errors.push({ field: "total_seats", message: "total_seats must be greater than 0" });
   }
+  if (body.price !== undefined && (typeof body.price !== "number" || body.price < 0)) {
+    errors.push({ field: "price", message: "price must be 0 or greater" });
+  }
+  if (errors.length > 0) throw new ApiError(400, "Validation Error", errors);
+  const user_id = req.user?.id;
   const result = await eventsService.updateEventsIntoDB(
     id as string,
     req.body,

@@ -17,6 +17,8 @@ const createBooking: RequestHandler = async (req, res) => {
       message: "tickets_booked is required",
     });
   }
+  if (!Number.isInteger(body.tickets_booked) || body.tickets_booked < 1)
+    errors.push({ field: "tickets_booked", message: "Must be at least 1" });
   if (errors.length > 0) {
     throw new ApiError(400, "Validation Error", errors);
   }
