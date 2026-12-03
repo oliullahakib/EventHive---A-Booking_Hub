@@ -101,7 +101,7 @@ const updateEventsIntoDB = async (
   });
   if (total_seats) {
     if (total_seats < sold) {
-      throw new ApiError(401, "Total seats below tickets sold");
+      throw new ApiError(400, "Total seats below tickets sold");
     }
   }
   let available_seats;

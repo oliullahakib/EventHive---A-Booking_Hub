@@ -12,7 +12,12 @@ app.use(express.json())
 app.use(cors({
     origin:["http://localhost:3000"]
 }))
-
+app.use((req,res,next)=>{
+  if(req.body ===undefined){
+    req.body = {}  
+  }
+  next()
+})
 //route middleware
 app.use("/api/v1/auth",authRouter) 
 app.use("/api/v1/events",eventRouter)

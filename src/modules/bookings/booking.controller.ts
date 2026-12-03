@@ -36,6 +36,7 @@ const getUserBooking: RequestHandler = async (req, res) => {
 const cancelBooking: RequestHandler = async (req, res) => {
   const user_id = req.user?.id;
   const { id } = req.params;
+  if (!/^\d+$/.test(String(id))) throw new ApiError(400, "Invalid id");
   const result = await bookingService.cancelBookingFromDB(
     id as string,
     user_id,

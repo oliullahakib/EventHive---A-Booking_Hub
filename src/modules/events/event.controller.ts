@@ -47,11 +47,13 @@ const getAllEvents: RequestHandler = async (req, res) => {
 };
 const getSingleEvent: RequestHandler = async (req, res) => {
   const { id } = req.params;
+ if (!/^\d+$/.test(String(id))) throw new ApiError(400, "Invalid id");
   const result = await eventsService.getSingleEventFromDB(id as string);
-  sendResponse(res, 200, "Events retrieved successfully", result);
+  sendResponse(res, 200, "Event retrieved successfully", result);
 };
 const updateEvents: RequestHandler = async (req, res) => {
   const { id } = req.params;
+  if (!/^\d+$/.test(String(id))) throw new ApiError(400, "Invalid id");
   const body = req?.body;
   const user_id = req.user?.id;
   const { title, description, category, date, location, total_seats, price } =
@@ -76,6 +78,7 @@ const updateEvents: RequestHandler = async (req, res) => {
 };
 const deleteEvents: RequestHandler = async (req, res) => {
   const { id } = req.params;
+  if (!/^\d+$/.test(String(id))) throw new ApiError(400, "Invalid id");
   const user_id = req.user?.id;
 
   const result = await eventsService.deleteEventsIntoDB(id as string, user_id);

@@ -6,7 +6,7 @@ import sendResponse from "../../utils/sendResponse";
 import type { IErrors } from "../../types";
 
 const registerUser:RequestHandler=async(req,res)=>{
-    const body:IUser = req.body
+    const body:IUser = req.body ?? {}
     const errors:IErrors[] = []
     if(!body.name){
         errors.push({field:"name",message:"name is required"})
@@ -16,6 +16,9 @@ const registerUser:RequestHandler=async(req,res)=>{
     }
     if(!body.password){
         errors.push({field:"password",message:"password is required"}) 
+    }
+    if(body.role !== undefined && !["attendee","organizer"].includes(body.role)){
+errors.push({field:"role",message:"role must be attendee or organizer"})
     }
     if(errors.length>0){
         throw new ApiError(400,"Validation Error",errors)
