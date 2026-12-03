@@ -4,7 +4,7 @@ const globalErrorHandler = async(err:any,req:Request,res:Response,next:NextFunct
 let statusCode = err.statusCode || 500
 let message = err.message || "Internal Server Error"
 let errors = err.errors
-res.status(statusCode).json({status:false,message,...(errors && { errors })})
+res.status(statusCode).json({success:false,message,...(errors && { errors })})
 }
 
 export default globalErrorHandler

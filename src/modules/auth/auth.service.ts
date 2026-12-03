@@ -43,7 +43,7 @@ const loginUserIntoDB = async(payload:{email:string,password:string})=>{
       throw new ApiError(401,"Invalid email or password")
     }
 //create jwt token
-const jwtPayload = {user_id:user.rows[0].id,role:user.rows[0].role}
+const jwtPayload = {id:user.rows[0].id,role:user.rows[0].role}
 const accessToken = jwt.sign(jwtPayload,config.jwt_secret,{expiresIn:config.expires_in }as SignOptions)
 delete user.rows[0].password
 delete user.rows[0].created_at

@@ -1,7 +1,5 @@
-
-      import { createRequire } from 'module';
-      const require = createRequire(import.meta.url);
-    
+import { createRequire } from "module";
+const require = createRequire(import.meta.url);
 
 // src/app.ts
 import express from "express";
@@ -18,7 +16,7 @@ var config = {
   port: process.env.PORT,
   connection_string: process.env.DATABASE_URL,
   jwt_secret: process.env.JWT_SECRET,
-  expires_in: process.env.JWT_EXPIRES_IN
+  expires_in: process.env.JWT_EXPIRES_IN,
 };
 
 // src/config/db.ts
@@ -95,7 +93,7 @@ var registerUserIntoDB = async (payload) => {
     `
             SELECT * FROM users WHERE email = $1
             `,
-    [email]
+    [email],
   );
   if (user.rows.length) {
     throw new ApiError_default(409, "Email already registered");
@@ -106,16 +104,19 @@ var registerUserIntoDB = async (payload) => {
             INSERT INTO users(name,email,password,role)
              VALUES($1,$2,$3,COALESCE($4,'attendee')) RETURNING *
             `,
-    [name, email, hashPassword, role ?? null]
+    [name, email, hashPassword, role ?? null],
   );
   delete result.rows[0].password;
   return result.rows[0];
 };
 var loginUserIntoDB = async (payload) => {
   const { email, password } = payload;
-  const user = await pool.query(`
+  const user = await pool.query(
+    `
     SELECT * FROM users WHERE email = $1
-    `, [email]);
+    `,
+    [email],
+  );
   if (user.rowCount === 0) {
     throw new ApiError_default(401, "Invalid email or password");
   }
@@ -123,8 +124,10 @@ var loginUserIntoDB = async (payload) => {
   if (!isPasswordValid) {
     throw new ApiError_default(401, "Invalid email or password");
   }
-  const jwtPayload = { user_id: user.rows[0].id, role: user.rows[0].role };
-  const accessToken = jwt.sign(jwtPayload, config.jwt_secret, { expiresIn: config.expires_in });
+  const jwtPayload = { id: user.rows[0].id, role: user.rows[0].role };
+  const accessToken = jwt.sign(jwtPayload, config.jwt_secret, {
+    expiresIn: config.expires_in,
+  });
   delete user.rows[0].password;
   delete user.rows[0].created_at;
   delete user.rows[0].updated_at;
@@ -132,7 +135,7 @@ var loginUserIntoDB = async (payload) => {
 };
 var authServices = {
   registerUserIntoDB,
-  loginUserIntoDB
+  loginUserIntoDB,
 };
 
 // src/utils/sendResponse.ts
@@ -140,7 +143,7 @@ var sendResponse = async (res, statusCode, message, data) => {
   res.status(statusCode).json({
     success: true,
     message,
-    data
+    data,
   });
 };
 var sendResponse_default = sendResponse;
@@ -181,7 +184,7 @@ var loginUser = async (req, res) => {
 };
 var authController = {
   registerUser,
-  loginUser
+  loginUser,
 };
 
 // src/modules/auth/auth.router.ts
@@ -195,7 +198,9 @@ var globalErrorHandler = async (err, req, res, next) => {
   let statusCode = err.statusCode || 500;
   let message = err.message || "Internal Server Error";
   let errors = err.errors;
-  res.status(statusCode).json({ status: false, message, ...errors && { errors } });
+  res
+    .status(statusCode)
+    .json({ status: false, message, ...(errors && { errors }) });
 };
 var globalErrorHandler_default = globalErrorHandler;
 
@@ -204,7 +209,8 @@ import { Router as Router2 } from "express";
 
 // src/modules/events/event.service.ts
 var createEventsIntoDB = async (payload, organizer_id) => {
-  const { title, description, category, date, location, total_seats, price } = payload;
+  const { title, description, category, date, location, total_seats, price } =
+    payload;
   const result = await pool.query(
     `
         INSERT INTO events(title,description,category,date,location,total_seats,available_seats, price,organizer_id)
@@ -218,8 +224,8 @@ var createEventsIntoDB = async (payload, organizer_id) => {
       location,
       total_seats,
       price,
-      organizer_id
-    ]
+      organizer_id,
+    ],
   );
   return result.rows[0];
 };
@@ -230,11 +236,14 @@ var getAllEventsFromDB = async (search) => {
     `);
     return result2.rows;
   }
-  const result = await pool.query(`
+  const result = await pool.query(
+    `
   SELECT * FROM events 
   WHERE title ILIKE $1 OR description ILIKE $1
   ORDER BY created_at DESC
-  `, [`%${search}%`]);
+  `,
+    [`%${search}%`],
+  );
   return result.rows;
 };
 var getSingleEventFromDB = async (id) => {
@@ -250,7 +259,7 @@ var getSingleEventFromDB = async (id) => {
     ON e.organizer_id = u.id
     WHERE e.id = $1
     `,
-    [id]
+    [id],
   );
   if (result.rowCount === 0) {
     throw new ApiError_default(404, "Event not found");
@@ -269,14 +278,15 @@ var getSingleEventFromDB = async (id) => {
     organizer: {
       id: organizer_user_id,
       name: organizer_name,
-      email: organizer_email
+      email: organizer_email,
     },
     created_at,
-    updated_at
+    updated_at,
   };
 };
 var updateEventsIntoDB = async (id, payload, user_id) => {
-  const { title, description, category, date, location, total_seats, price } = payload;
+  const { title, description, category, date, location, total_seats, price } =
+    payload;
   const event = await getSingleEventFromDB(id);
   if (event.organizer_id != user_id) {
     throw new ApiError_default(403, "Not the owner ");
@@ -286,7 +296,7 @@ var updateEventsIntoDB = async (id, payload, user_id) => {
     `
     SELECT * FROM bookings WHERE event_id = $1 AND status = 'confirmed'
     `,
-    [id]
+    [id],
   );
   const bookings = bookingResult.rows;
   bookings.forEach((b) => {
@@ -327,8 +337,8 @@ var updateEventsIntoDB = async (id, payload, user_id) => {
       total_seats ?? null,
       available_seats ?? null,
       price ?? null,
-      id
-    ]
+      id,
+    ],
   );
   return result.rows[0];
 };
@@ -341,7 +351,7 @@ var deleteEventsIntoDB = async (id, user_id) => {
     `
     SELECT * FROM bookings WHERE event_id = $1 AND status = 'confirmed'
     `,
-    [id]
+    [id],
   );
   if (bookingResult.rows.length) {
     throw new ApiError_default(400, "Event has confirmed bookings");
@@ -351,9 +361,7 @@ var deleteEventsIntoDB = async (id, user_id) => {
     DELETE FROM events 
     WHERE id = $1 
     `,
-    [
-      id
-    ]
+    [id],
   );
   return null;
 };
@@ -362,7 +370,7 @@ var eventsService = {
   getAllEventsFromDB,
   getSingleEventFromDB,
   updateEventsIntoDB,
-  deleteEventsIntoDB
+  deleteEventsIntoDB,
 };
 
 // src/modules/events/event.controller.ts
@@ -393,7 +401,7 @@ var createEvents = async (req, res) => {
   if (errors.length > 0) {
     throw new ApiError_default(400, "Validation Error", errors);
   }
-  const result = await eventsService.createEventsIntoDB(body, req.user?.user_id);
+  const result = await eventsService.createEventsIntoDB(body, req.user?.id);
   sendResponse_default(res, 201, "Event created successfully", result);
 };
 var getAllEvents = async (req, res) => {
@@ -413,9 +421,18 @@ var getSingleEvent = async (req, res) => {
 var updateEvents = async (req, res) => {
   const { id } = req.params;
   const body = req?.body;
-  const user_id = req.user?.user_id;
-  const { title, description, category, date, location, total_seats, price } = body;
-  if (!title && !description && !category && !date && !location && !total_seats && !price) {
+  const user_id = req.user?.id;
+  const { title, description, category, date, location, total_seats, price } =
+    body;
+  if (
+    !title &&
+    !description &&
+    !category &&
+    !date &&
+    !location &&
+    !total_seats &&
+    !price
+  ) {
     throw new ApiError_default(400, "Empty body");
   }
   const result = await eventsService.updateEventsIntoDB(id, req.body, user_id);
@@ -423,7 +440,7 @@ var updateEvents = async (req, res) => {
 };
 var deleteEvents = async (req, res) => {
   const { id } = req.params;
-  const user_id = req.user?.user_id;
+  const user_id = req.user?.id;
   const result = await eventsService.deleteEventsIntoDB(id, user_id);
   sendResponse_default(res, 200, "Event deleted successfully", result);
 };
@@ -432,7 +449,7 @@ var eventController = {
   getAllEvents,
   getSingleEvent,
   updateEvents,
-  deleteEvents
+  deleteEvents,
 };
 
 // src/middleware/auth.ts
@@ -475,7 +492,7 @@ var createBookingIntoDB = async (payload, user_id) => {
     `
     SELECT * FROM events WHERE id = $1
     `,
-    [event_id]
+    [event_id],
   );
   if (event.rowCount === 0) {
     throw new ApiError_default(404, "Event not found");
@@ -483,13 +500,13 @@ var createBookingIntoDB = async (payload, user_id) => {
   if (event.rows[0].organizer_id === user_id) {
     throw new ApiError_default(
       403,
-      "Organizers cannot book tickets for their own events"
+      "Organizers cannot book tickets for their own events",
     );
   }
   if (event.rows[0].date <= /* @__PURE__ */ new Date()) {
     throw new ApiError_default(
       400,
-      "Cannot book tickets for an event that has already passed"
+      "Cannot book tickets for an event that has already passed",
     );
   }
   if (event.rows[0].available_seats < tickets_booked) {
@@ -507,7 +524,7 @@ var createBookingIntoDB = async (payload, user_id) => {
             RETURNING id 
     
             `,
-      [available_seats, event_id, tickets_booked]
+      [available_seats, event_id, tickets_booked],
     );
     if (updateEvent.rowCount === 0) {
       throw new ApiError_default(400, "Not enough seats available");
@@ -517,7 +534,7 @@ var createBookingIntoDB = async (payload, user_id) => {
             INSERT INTO bookings (event_id,attendee_id,tickets_booked,total_price)
             VALUES ($1,$2,$3,$4) RETURNING *
             `,
-      [event_id, user_id, tickets_booked, total_price]
+      [event_id, user_id, tickets_booked, total_price],
     );
     await client.query("COMMIT");
     return booking.rows[0];
@@ -549,7 +566,7 @@ var getUserBookingFromDB = async (user_id) => {
   WHERE attendee_id = $1
   ORDER BY b.created_at DESC, b.id DESC
   `,
-    [user_id]
+    [user_id],
   );
   return result.rows;
 };
@@ -565,7 +582,7 @@ var cancelBookingFromDB = async (id, user_id) => {
     ON b.event_id = e.id
     WHERE b.id = $1
     `,
-    [id]
+    [id],
   );
   if (result.rowCount === 0) {
     throw new ApiError_default(404, "Booking not found ");
@@ -587,7 +604,7 @@ var cancelBookingFromDB = async (id, user_id) => {
     UPDATE bookings SET status = 'cancelled', updated_at = NOW()
     WHERE id = $1 RETURNING *
     `,
-      [id]
+      [id],
     );
     let available_seats = result.rows[0].available_seats;
     if (available_seats >= 0) {
@@ -598,7 +615,7 @@ var cancelBookingFromDB = async (id, user_id) => {
       UPDATE events SET available_seats = $1, updated_at = NOW()
       WHERE id = $2
       `,
-      [available_seats, result.rows[0].event_id]
+      [available_seats, result.rows[0].event_id],
     );
     await client.query("COMMIT");
     return updateBooking.rows[0];
@@ -612,7 +629,7 @@ var cancelBookingFromDB = async (id, user_id) => {
 var bookingService = {
   createBookingIntoDB,
   getUserBookingFromDB,
-  cancelBookingFromDB
+  cancelBookingFromDB,
 };
 
 // src/modules/bookings/booking.controller.ts
@@ -623,21 +640,27 @@ var createBooking = async (req, res) => {
     errors.push({ field: "event_id", message: "event_id is required" });
   }
   if (!body.tickets_booked) {
-    errors.push({ field: "tickets_booked", message: "tickets_booked is required" });
+    errors.push({
+      field: "tickets_booked",
+      message: "tickets_booked is required",
+    });
   }
   if (errors.length > 0) {
     throw new ApiError_default(400, "Validation Error", errors);
   }
-  const result = await bookingService.createBookingIntoDB(req.body, req.user?.user_id);
+  const result = await bookingService.createBookingIntoDB(
+    req.body,
+    req.user?.id,
+  );
   sendResponse_default(res, 201, "Tickets booked successfully", result);
 };
 var getUserBooking = async (req, res) => {
-  const user_id = req.user?.user_id;
+  const user_id = req.user?.id;
   const result = await bookingService.getUserBookingFromDB(user_id);
   sendResponse_default(res, 200, "Bookings retrieved successfully", result);
 };
 var cancelBooking = async (req, res) => {
-  const user_id = req.user?.user_id;
+  const user_id = req.user?.id;
   const { id } = req.params;
   const result = await bookingService.cancelBookingFromDB(id, user_id);
   sendResponse_default(res, 200, "Booking cancelled successfully", result);
@@ -645,22 +668,36 @@ var cancelBooking = async (req, res) => {
 var bookingController = {
   createBooking,
   getUserBooking,
-  cancelBooking
+  cancelBooking,
 };
 
 // src/modules/bookings/booking.router.ts
 var router3 = Router3();
-router3.get("/", auth_default("attendee", "organizer"), bookingController.getUserBooking);
-router3.post("/", auth_default("attendee", "organizer"), bookingController.createBooking);
-router3.delete("/:id/cancel", auth_default("attendee", "organizer"), bookingController.cancelBooking);
+router3.get(
+  "/",
+  auth_default("attendee", "organizer"),
+  bookingController.getUserBooking,
+);
+router3.post(
+  "/",
+  auth_default("attendee", "organizer"),
+  bookingController.createBooking,
+);
+router3.delete(
+  "/:id/cancel",
+  auth_default("attendee", "organizer"),
+  bookingController.cancelBooking,
+);
 var bookingRouter = router3;
 
 // src/app.ts
 var app = express();
 app.use(express.json());
-app.use(cors({
-  origin: ["http://localhost:3000"]
-}));
+app.use(
+  cors({
+    origin: ["http://localhost:3000"],
+  }),
+);
 app.use("/api/v1/auth", authRouter);
 app.use("/api/v1/events", eventRouter);
 app.use("/api/v1/bookings", bookingRouter);
